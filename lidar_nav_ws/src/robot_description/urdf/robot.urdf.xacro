@@ -1,0 +1,126 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="lidar_robot">
+
+  <!-- =======================================================================
+       로봇 치수 및 센서 장착 위치 파라미터 (실제 하드웨어 조립 후 측정값으로 수정)
+       단위: 길이/거리 [m], 각도 [rad]
+       ======================================================================= -->
+  <xacro:property name="base_length" value="0.30"/>
+  <xacro:property name="base_width"  value="0.26"/>
+  <xacro:property name="base_height" value="0.10"/>
+
+  <xacro:property name="wheel_radius"     value="0.05"/>
+  <xacro:property name="wheel_width"      value="0.03"/>
+  <xacro:property name="wheel_separation" value="0.28"/>
+
+  <!-- base_link 중심 기준 라이다 장착 오프셋 (반드시 실측 후 수정) -->
+  <xacro:property name="laser_x"   value="0.0"/>
+  <xacro:property name="laser_y"   value="0.0"/>
+  <xacro:property name="laser_z"   value="0.15"/>
+  <xacro:property name="laser_yaw" value="0.0"/>
+
+  <!-- base_link 중심 기준 IMU 장착 오프셋 (추후 IMU 추가 시 수정) -->
+  <xacro:property name="imu_x" value="0.0"/>
+  <xacro:property name="imu_y" value="0.0"/>
+  <xacro:property name="imu_z" value="0.02"/>
+
+  <!-- Materials -->
+  <material name="dark_gray">
+    <color rgba="0.2 0.2 0.2 1.0"/>
+  </material>
+  <material name="blue">
+    <color rgba="0.1 0.4 0.8 1.0"/>
+  </material>
+  <material name="black">
+    <color rgba="0.05 0.05 0.05 1.0"/>
+  </material>
+
+  <!-- Ground projection link -->
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_to_base_link" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0.0 0.0 ${wheel_radius}" rpy="0.0 0.0 0.0"/>
+  </joint>
+
+  <!-- Main chassis -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0.0 0.0 ${base_height / 2.0}" rpy="0.0 0.0 0.0"/>
+      <geometry>
+        <box size="${base_length} ${base_width} ${base_height}"/>
+      </geometry>
+      <material name="dark_gray"/>
+    </visual>
+    <collision>
+      <origin xyz="0.0 0.0 ${base_height / 2.0}" rpy="0.0 0.0 0.0"/>
+      <geometry>
+        <box size="${base_length} ${base_width} ${base_height}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- LiDAR link -->
+  <link name="laser">
+    <visual>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <geometry>
+        <cylinder radius="0.038" length="0.041"/>
+      </geometry>
+      <material name="blue"/>
+    </visual>
+  </link>
+
+  <joint name="base_link_to_laser" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser"/>
+    <origin xyz="${laser_x} ${laser_y} ${laser_z}" rpy="0.0 0.0 ${laser_yaw}"/>
+  </joint>
+
+  <!-- Left wheel placeholder (for future motor/encoder driver) -->
+  <link name="left_wheel_link">
+    <visual>
+      <origin xyz="0.0 0.0 0.0" rpy="${pi / 2.0} 0.0 0.0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+  </link>
+
+  <joint name="wheel_left_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="left_wheel_link"/>
+    <origin xyz="0.0 ${wheel_separation / 2.0} 0.0" rpy="0.0 0.0 0.0"/>
+    <axis xyz="0.0 1.0 0.0"/>
+  </joint>
+
+  <!-- Right wheel placeholder (for future motor/encoder driver) -->
+  <link name="right_wheel_link">
+    <visual>
+      <origin xyz="0.0 0.0 0.0" rpy="${pi / 2.0} 0.0 0.0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+  </link>
+
+  <joint name="wheel_right_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="right_wheel_link"/>
+    <origin xyz="0.0 ${-wheel_separation / 2.0} 0.0" rpy="0.0 0.0 0.0"/>
+    <axis xyz="0.0 1.0 0.0"/>
+  </joint>
+
+  <!-- IMU placeholder -->
+  <link name="imu_link"/>
+
+  <joint name="base_link_to_imu" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="${imu_x} ${imu_y} ${imu_z}" rpy="0.0 0.0 0.0"/>
+  </joint>
+
+</robot>

@@ -1,0 +1,22 @@
+# =============================================================================
+# Wireless controller command bridge parameters (Wi-Fi UDP / TCP)
+# =============================================================================
+remote_cmd_bridge:
+  ros__parameters:
+    protocol: "both"              # "udp" | "tcp" | "both"
+    bind_host: "0.0.0.0"
+    udp_port: 9000
+    tcp_port: 9001
+
+    cmd_vel_topic: "/cmd_vel_remote"
+    estop_topic: "/e_stop"
+
+    cmd_timeout: 0.5              # Auto-stop if no wireless command arrives
+    publish_rate: 20.0
+
+    max_linear_vel: 0.26          # [m/s]
+    max_angular_vel: 1.82         # [rad/s]
+    default_linear_vel: 0.15      # Used for single-char W/S shortcuts
+    default_angular_vel: 1.00     # Used for single-char A/D shortcuts
+
+    send_ack: true

@@ -1,0 +1,27 @@
+# =============================================================================
+# twist_mux priority configuration
+#   Output: /cmd_vel_out -> remapped to /cmd_vel (OpenCR now, STM32 CAN later)
+#   Higher priority number overrides lower priority when actively publishing.
+# =============================================================================
+twist_mux:
+  ros__parameters:
+    use_stamped: false
+    topics:
+      remote:
+        topic: /cmd_vel_remote
+        timeout: 0.5
+        priority: 100
+      teleop:
+        topic: /cmd_vel_teleop
+        timeout: 0.5
+        priority: 80
+      navigation:
+        topic: /cmd_vel_nav
+        timeout: 0.5
+        priority: 10
+
+    locks:
+      e_stop:
+        topic: /e_stop
+        timeout: 0.0
+        priority: 255
