@@ -1,0 +1,19 @@
+# =============================================================================
+# Robot hardware persistent symlinks (port-independent)
+# =============================================================================
+
+# Current: HLS-LFCD2 / LDS-01 (CP2102, serial 0001)
+KERNEL=="ttyUSB*", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", ATTRS{serial}=="0001", MODE:="0666", SYMLINK+="lds01"
+
+# Future: SLAMTEC RPLIDAR C1M1-R2 (CP2102N, unique serial)
+KERNEL=="ttyUSB*", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", ATTRS{serial}=="787fb3374270f011a61c90301045c30f", MODE:="0666", SYMLINK+="rplidar"
+
+# Current: ROBOTIS OpenCR (TurtleBot3 firmware)
+KERNEL=="ttyACM*", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", ATTRS{manufacturer}=="ROBOTIS", MODE:="0666", SYMLINK+="opencr"
+
+# Future: STM32H767ZI (Nucleo / custom USB CDC VCP)
+# Connect the board, check its exact ATTRS{serial} via:
+#   udevadm info -a -n /dev/ttyACM0 | grep -E "idVendor|idProduct|serial|manufacturer|product"
+# Then uncomment and update ATTRS{serial} below:
+# KERNEL=="ttyACM*", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="374b", ATTRS{serial}=="REPLACE_WITH_STM32_SERIAL", MODE:="0666", SYMLINK+="stm32"
+# KERNEL=="ttyACM*", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", ATTRS{manufacturer}!="ROBOTIS", MODE:="0666", SYMLINK+="stm32"

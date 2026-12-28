@@ -1,0 +1,27 @@
+# =============================================================================
+# STM32H767ZI SocketCAN base driver parameters (future hardware drop-in)
+# Matches robot_base standard contract:
+#   Subscribes: /cmd_vel (geometry_msgs/msg/Twist), /e_stop (std_msgs/msg/Bool)
+#   Publishes : /odom, /joint_states, TF (odom -> base_footprint)
+# Default CAN frame spec (customize hooks in stm32_can_node.py when finalized):
+#   TX 0x101 (257): <hhBBBB  -> vx_mm_s, wz_mrad_s, flags(bit0=en,bit1=estop), 0, 0, 0
+#   RX 0x201 (513): <ii      -> left_ticks (int32), right_ticks (int32)
+# =============================================================================
+stm32_can_node:
+  ros__parameters:
+    can_interface: "can0"
+    cmd_can_id: 257               # 0x101 (Jetson -> STM32 velocity command)
+    odom_can_id: 513              # 0x201 (STM32 -> Jetson encoder ticks)
+
+    odom_frame: "odom"
+    base_frame: "base_footprint"
+    left_wheel_joint: "wheel_left_joint"
+    right_wheel_joint: "wheel_right_joint"
+
+    wheel_radius: 0.05
+    wheel_separation: 0.28
+    ticks_per_rev: 4096
+
+    publish_tf: true
+    tx_rate: 50.0
+    cmd_vel_timeout: 0.5
