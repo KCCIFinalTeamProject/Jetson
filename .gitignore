@@ -32,3 +32,18 @@ Thumbs.db
 *.key
 *.crt
 *.pem
+
+# C/C++ build artifacts
+*.o
+*.obj
+*.a
+*.so
+*.out
+
+# ML models & datasets (large binary / GPU-specific artifacts)
+*.pt
+*.onnx
+*.engine
+*.trt
+datasets/
+*.zip
