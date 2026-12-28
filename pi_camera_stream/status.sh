@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONF_FILE="$SCRIPT_DIR/mjpeg.conf"
-# shellcheck source=/home/jetson/pi_camera_stream/mjpeg.conf
+# shellcheck source=/home/jetson/Jetson/pi_camera_stream/mjpeg.conf
 source "$CONF_FILE"
 
 PORT="${PORT:-8081}"

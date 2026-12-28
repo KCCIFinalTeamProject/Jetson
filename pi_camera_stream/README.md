@@ -32,5 +32,5 @@ cam-stream autoboot on|off  # 부팅 자동 실행 켜기/끄기 (기본: off)
 - **웹 브라우저 동시 프리뷰**: `http://<Jetson_IP>:8081/`
 
 ## 앞/뒤 카메라가 바뀌었을 때
-1. `cam-stream edit`으로 [mjpeg.conf](file:///home/jetson/pi_camera_stream/mjpeg.conf)에서 `FRONT_CAM_DEVICE`와 `REAR_CAM_DEVICE` 값을 서로 바꿉니다.
+1. `cam-stream edit`으로 [mjpeg.conf](file:///home/jetson/Jetson/pi_camera_stream/mjpeg.conf)에서 `FRONT_CAM_DEVICE`와 `REAR_CAM_DEVICE` 값을 서로 바꿉니다.
 2. `cam-stream restart`로 반영합니다.
