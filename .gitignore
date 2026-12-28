@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv*/
+venv/
+
+# ROS 2 / colcon workspace artifacts
+**/build/
+**/install/
+**/log/
+*.bag
+*.db3
+
+# Runtime logs, PID & sockets
+*.log
+*.pid
+*.sock
+
+# OS & Editor
+.DS_Store
+._*
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+
+# Secrets & certificates
+.env
+*.key
+*.crt
+*.pem
