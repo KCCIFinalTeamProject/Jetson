@@ -1,0 +1,14 @@
+[Unit]
+Description=Low-Latency Hardware MJPEG Streaming Server (nvjpegenc)
+After=network.target
+
+[Service]
+User=jetson
+Group=video
+WorkingDirectory=/home/jetson/pi_camera_stream
+ExecStart=/usr/bin/python3 -u /home/jetson/pi_camera_stream/mjpeg_server.py --config /home/jetson/pi_camera_stream/mjpeg.conf
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
