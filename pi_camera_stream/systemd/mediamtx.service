@@ -5,7 +5,7 @@ Requires=nvargus-daemon.service
 
 [Service]
 WorkingDirectory=/tmp
-ExecStart=/usr/local/bin/mediamtx /home/jetson/pi_camera_stream/mediamtx.yml
+ExecStart=/usr/local/bin/mediamtx /home/jetson/Jetson/pi_camera_stream/mediamtx.yml
 Restart=always
 RestartSec=3
 
