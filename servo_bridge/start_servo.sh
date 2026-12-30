@@ -26,7 +26,7 @@ if [[ -n "${EXISTING_PID}" ]]; then
 fi
 
 cd "${SCRIPT_DIR}"
-nohup python3 -u "${BRIDGE_SCRIPT}" "$@" >> "${LOG_FILE}" 2>&1 &
+nohup python3 -u "${BRIDGE_SCRIPT}" "$@" </dev/null >> "${LOG_FILE}" 2>&1 &
 NEW_PID=$!
 echo "${NEW_PID}" > "${PID_FILE}"
 

@@ -14,7 +14,7 @@ else
 fi
 
 echo ""
-echo "[2] Servo (Non-ROS2 servo_bridge_now/bridge.py, UDP :5005, /dev/ttyTHS1)"
+echo "[2] Servo (Non-ROS2 Jetson/servo_bridge/bridge.py, UDP :5005, /dev/ttyTHS1)"
 SERVO_PROCS="$(pgrep -af 'bridge\.py' || true)"
 if [[ -n "${SERVO_PROCS}" ]]; then
     echo "${SERVO_PROCS}"
