@@ -1,4 +1,4 @@
-# Jetson Orin Nano Pan/Tilt 270° 서보 브리지 (`v1.1`)
+# Jetson Orin Nano Pan/Tilt 270° 서보 + 솔레노이드 브리지 (`v1.2`)
 
 ROS2와 완전히 독립된(Non-ROS2) standalone 브리지입니다.  
 - 서보 UART1 명세서: [servo_comm_protocol.md](../docs/servo_comm_protocol.md)
@@ -6,7 +6,7 @@ ROS2와 완전히 독립된(Non-ROS2) standalone 브리지입니다.
 
 ```text
 Raspberry Pi --(UDP :9000, JSON)--> ROS2 remote_cmd_bridge (주행, twist_mux 100) --> OpenCR / STM32 CAN
-Raspberry Pi --(UDP :5005, JSON)--> Non-ROS2 servo_bridge_now/bridge.py (서보) --> UART1 /dev/ttyTHS1 --> STM32F767ZI
+Raspberry Pi --(UDP :5005, JSON)--> Non-ROS2 Jetson/servo_bridge/bridge.py (서보+솔레노이드) --> UART1 /dev/ttyTHS1 --> STM32F767ZI
 ```
 
 ## 파일 구성
@@ -23,17 +23,17 @@ Raspberry Pi --(UDP :5005, JSON)--> Non-ROS2 servo_bridge_now/bridge.py (서보)
 
 ```bash
 # 두 프로세스 상태 한눈에 확인
-/home/jetson/servo_bridge_now/status.sh
+/home/jetson/Jetson/servo_bridge/status.sh
 
 # 서보 브리지만 단독 시작/종료
-/home/jetson/servo_bridge_now/start_servo.sh
-/home/jetson/servo_bridge_now/stop_servo.sh
+/home/jetson/Jetson/servo_bridge/start_servo.sh
+/home/jetson/Jetson/servo_bridge/stop_servo.sh
 
 # 방식 A 원커맨드 실행 (servo_bridge + ROS2 base.launch.py)
-/home/jetson/servo_bridge_now/start_all_remote.sh
+/home/jetson/Jetson/servo_bridge/start_all_remote.sh
 
 # LiDAR/SLAM 포함 전체 bringup으로 실행
-/home/jetson/servo_bridge_now/start_all_remote.sh --bringup slam:=true
+/home/jetson/Jetson/servo_bridge/start_all_remote.sh --bringup slam:=true
 ```
 
 ## 포그라운드 실행 방법 (디버깅)
@@ -41,7 +41,7 @@ Raspberry Pi --(UDP :5005, JSON)--> Non-ROS2 servo_bridge_now/bridge.py (서보)
 ### 1) 기본 실행 (권장: Jetson이 목표 각도 `0.0° ~ 270.0°` 계산 후 `MODE_ANGLE` 전송)
 
 ```bash
-cd /home/jetson/servo_bridge_now
+cd /home/jetson/Jetson/servo_bridge
 python3 bridge.py
 ```
 
@@ -79,7 +79,7 @@ python3 bridge.py --dry-run --verbose
 ## 테스트 명령
 
 ```bash
-cd /home/jetson/servo_bridge_now
+cd /home/jetson/Jetson/servo_bridge
 
 # 1. 단위 + E2E 통합 테스트
 python3 -m unittest discover -v
