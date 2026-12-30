@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone Jetson Orin Nano Pan/Tilt 270-deg servo bridge (spec v1.1).
+"""Standalone Jetson Orin Nano Pan/Tilt 270-deg servo + solenoid bridge (spec v1.2).
 
 Independent of ROS2:
   Raspberry Pi --(UDP JSON :5005, 30~50 Hz)--> Jetson --(UART1 /dev/ttyTHS1 115200 8N1, 12B Binary, 50 Hz)--> STM32F767ZI
@@ -23,9 +23,12 @@ except ImportError:
 
 from protocol import (
     DEFAULT_DEADZONE,
+    FIRE_MODE_TO_BITS,
     FLAG_CENTER,
     FLAG_ENABLE,
     FLAG_ESTOP,
+    FLAG_FIRE,
+    FLAG_FIRE_MODE_SHIFT,
     MODE_ANGLE,
     MODE_VEL,
     STAT_OK,
@@ -89,6 +92,8 @@ class ServoBridge:
         self.pi_x = 0.0
         self.pi_y = 0.0
         self.pi_center = False
+        self.pi_fire = False
+        self.pi_fire_mode = "single"
         self.estop = False
 
         self.last_pi_seq: Optional[int] = None
@@ -171,8 +176,9 @@ class ServoBridge:
         if self.cfg.invert_tilt:
             y = -y
 
-        # E-STOP latching rule (§5.4):
-        # Latch immediately on estop=True; release only when estop=False and stick is neutral.
+        # E-STOP latching rule (§5.4 / v1.2):
+        # Latch immediately on estop=True; release only when estop=False, stick is neutral,
+        # and solenoid fire trigger is released.
         if cmd.estop:
             if not self.estop:
                 print("[WARN] E-STOP ENGAGED by Pi command", flush=True)
@@ -180,18 +186,28 @@ class ServoBridge:
             self.pi_x = 0.0
             self.pi_y = 0.0
             self.pi_center = False
+            self.pi_fire = False
+            self.pi_fire_mode = cmd.fire_mode
         elif self.estop:
-            if abs(raw_x) < self.cfg.deadzone and abs(raw_y) < self.cfg.deadzone:
+            if (
+                abs(raw_x) < self.cfg.deadzone
+                and abs(raw_y) < self.cfg.deadzone
+                and not cmd.fire
+            ):
                 self.estop = False
-                print("[INFO] E-STOP RELEASED (neutral confirmed)", flush=True)
+                print("[INFO] E-STOP RELEASED (neutral & trigger released confirmed)", flush=True)
             self.pi_x = 0.0
             self.pi_y = 0.0
             self.pi_center = False
+            self.pi_fire = False
+            self.pi_fire_mode = cmd.fire_mode
         else:
             self.pi_mode = cmd.mode
             self.pi_x = x
             self.pi_y = y
             self.pi_center = cmd.center
+            self.pi_fire = cmd.fire
+            self.pi_fire_mode = cmd.fire_mode
             if cmd.center:
                 self.target_pan_deg = clamp(
                     self.cfg.pan_center_deg, self.cfg.pan_min_deg, self.cfg.pan_max_deg
@@ -212,7 +228,8 @@ class ServoBridge:
             if self.cfg.verbose or st.status != STAT_OK:
                 print(
                     f"[STM] ack_seq={st.ack_seq} status={st.status_name} "
-                    f"flags=0x{st.flags:02X} pan={st.pan_deg:.1f} tilt={st.tilt_deg:.1f}",
+                    f"flags=0x{st.flags:02X} fire={st.fire_active} "
+                    f"pan={st.pan_deg:.1f} tilt={st.tilt_deg:.1f}",
                     flush=True,
                 )
         return stats
@@ -228,6 +245,7 @@ class ServoBridge:
         eff_x = self.pi_x if (pi_alive and not self.estop) else 0.0
         eff_y = self.pi_y if (pi_alive and not self.estop) else 0.0
         eff_center = self.pi_center if (pi_alive and not self.estop) else False
+        eff_fire = self.pi_fire if (pi_alive and not self.estop) else False
 
         seq = self.tx_seq
         self.tx_seq = (self.tx_seq + 1) & 0xFF
@@ -244,7 +262,15 @@ class ServoBridge:
             self.stm_tx_frames += 1
             return frame
 
-        flags = FLAG_ENABLE | (FLAG_CENTER if eff_center else 0)
+        fire_mode_bits = (
+            FIRE_MODE_TO_BITS.get(self.pi_fire_mode, 0) & 0x03
+        ) << FLAG_FIRE_MODE_SHIFT
+        flags = (
+            FLAG_ENABLE
+            | (FLAG_CENTER if eff_center else 0)
+            | (FLAG_FIRE if eff_fire else 0)
+            | fire_mode_bits
+        )
 
         if self.cfg.uart_mode == "direct" and self.pi_mode == "vel" and not eff_center:
             pan_vel = int(clamp(round(eff_x * 1000.0), VEL_MIN, VEL_MAX))
@@ -429,7 +455,7 @@ class BridgeRunner:
         last_log = now
 
         print(
-            f"[INFO] ServoBridge v1.1 started | UDP {self.cfg.udp_host}:{self.cfg.udp_port} -> "
+            f"[INFO] ServoBridge v1.2 started | UDP {self.cfg.udp_host}:{self.cfg.udp_port} -> "
             f"{'DRY-RUN' if self.cfg.dry_run else self.cfg.serial_port} "
             f"@{self.cfg.baudrate} | {self.cfg.tx_rate_hz:.1f} Hz | uart_mode={self.cfg.uart_mode}",
             flush=True,
@@ -486,6 +512,7 @@ class BridgeRunner:
                         f"inv={self.bridge.pi_rx_invalid} | tx={self.bridge.stm_tx_frames} "
                         f"rx={self.bridge.stm_rx_frames} crc_err={self.bridge.parser.crc_errors} "
                         f"stm_ok={ok} estop={self.bridge.estop} "
+                        f"fire={int(self.bridge.pi_fire)}/{self.bridge.pi_fire_mode} "
                         f"target=({self.bridge.target_pan_deg:.1f}, {self.bridge.target_tilt_deg:.1f})",
                         flush=True,
                     )
@@ -506,7 +533,7 @@ class BridgeRunner:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Standalone Jetson Orin Nano Pan/Tilt 270-deg servo bridge (protocol v1.1)"
+        description="Standalone Jetson Orin Nano Pan/Tilt 270-deg servo + solenoid bridge (protocol v1.2)"
     )
     p.add_argument("--udp-host", default="0.0.0.0", help="UDP bind host (default: 0.0.0.0)")
     p.add_argument("--udp-port", type=int, default=5005, help="UDP bind port (default: 5005)")

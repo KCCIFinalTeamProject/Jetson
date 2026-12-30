@@ -1,9 +1,9 @@
-"""Standalone Pan/Tilt 270-deg servo protocol implementation (spec v1.1).
+"""Standalone Pan/Tilt 270-deg servo + solenoid protocol implementation (spec v1.2).
 
 Independent of ROS2. Implements:
 - CRC-16/CCITT-FALSE (poly=0x1021, init=0xFFFF, no reflect, xorout=0x0000)
 - 12-byte little-endian UART1 binary frames (Jetson <-> STM32F767ZI USART2)
-- Pi -> Jetson UDP JSON parsing/validation
+- Pi -> Jetson UDP JSON parsing/validation (v1.1 + v1.2 solenoid fire/fire_mode)
 - Stream frame resynchronization parser for UART RX
 """
 
@@ -26,6 +26,20 @@ MODE_PWM = 0x02
 FLAG_ENABLE = 0x01
 FLAG_ESTOP = 0x02
 FLAG_CENTER = 0x04
+FLAG_FIRE = 0x08
+FLAG_FIRE_MODE_MASK = 0x30
+FLAG_FIRE_MODE_SHIFT = 4
+
+FIRE_MODE_SINGLE = 0
+FIRE_MODE_BURST = 1
+FIRE_MODE_AUTO = 2
+
+FIRE_MODE_TO_BITS = {
+    "single": FIRE_MODE_SINGLE,
+    "burst": FIRE_MODE_BURST,
+    "auto": FIRE_MODE_AUTO,
+}
+BITS_TO_FIRE_MODE = {v: k for k, v in FIRE_MODE_TO_BITS.items()}
 
 STAT_OK = 0x00
 STAT_CRC_ERR = 0x01
@@ -66,6 +80,8 @@ class PiCommand:
     mode: str
     center: bool
     estop: bool
+    fire: bool = False
+    fire_mode: str = "single"
 
 
 @dataclass(frozen=True)
@@ -75,6 +91,18 @@ class ServoCmd:
     flags: int
     pan: int
     tilt: int
+
+    @property
+    def fire_active(self) -> bool:
+        return bool(self.flags & FLAG_FIRE)
+
+    @property
+    def fire_mode_bits(self) -> int:
+        return (self.flags & FLAG_FIRE_MODE_MASK) >> FLAG_FIRE_MODE_SHIFT
+
+    @property
+    def fire_mode(self) -> str:
+        return BITS_TO_FIRE_MODE.get(self.fire_mode_bits, "single")
 
 
 @dataclass(frozen=True)
@@ -100,6 +128,10 @@ class ServoStat:
     @property
     def estop_active(self) -> bool:
         return bool(self.flags & FLAG_ESTOP)
+
+    @property
+    def fire_active(self) -> bool:
+        return bool(self.flags & FLAG_FIRE)
 
     @property
     def status_name(self) -> str:
@@ -241,7 +273,28 @@ def parse_pi_udp_json(raw: bytes) -> Tuple[Optional[PiCommand], Optional[str]]:
     if not isinstance(center, bool) or not isinstance(estop, bool):
         return None, "invalid_bool_flag"
 
-    return PiCommand(seq=seq, x=x, y=y, mode=mode, center=center, estop=estop), None
+    raw_fire = obj.get("fire", False)
+    fire = raw_fire if isinstance(raw_fire, bool) else False
+
+    raw_fire_mode = obj.get("fire_mode", "single")
+    if not isinstance(raw_fire_mode, str) or raw_fire_mode not in FIRE_MODE_TO_BITS:
+        fire_mode = "single"
+    else:
+        fire_mode = raw_fire_mode
+
+    return (
+        PiCommand(
+            seq=seq,
+            x=x,
+            y=y,
+            mode=mode,
+            center=center,
+            estop=estop,
+            fire=fire,
+            fire_mode=fire_mode,
+        ),
+        None,
+    )
 
 
 def apply_deadzone(value: float, deadzone: float = DEFAULT_DEADZONE) -> float:
